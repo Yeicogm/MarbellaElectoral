@@ -190,6 +190,8 @@
       sum += u;
     });
     // Reparto del resto: de uno en uno, de la celda mayor a la menor.
+    // Puede ser negativo si el redondeo单元 ha excedido la rejilla: en ese
+    // caso se quita de las celdas mayores (nunca se crea ni se destruye masa).
     let resto = UNITS - sum;
     const orden = localKeys.slice().sort((a, b) => units[b] - units[a]);
     let i = 0;
@@ -197,6 +199,16 @@
       units[orden[i % orden.length]] += 1;
       resto -= 1;
       i += 1;
+    }
+    i = 0;
+    while (resto < 0 && orden.length) {
+      const k = orden[i % orden.length];
+      if (units[k] > 0) {
+        units[k] -= 1;
+        resto += 1;
+      }
+      i += 1;
+      if (i > orden.length * 2) break;
     }
     const out = {};
     localKeys.forEach((q) => {
