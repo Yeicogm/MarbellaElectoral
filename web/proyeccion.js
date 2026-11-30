@@ -190,7 +190,7 @@
       sum += u;
     });
     // Reparto del resto: de uno en uno, de la celda mayor a la menor.
-    // Puede ser negativo si el redondeo单元 ha excedido la rejilla: en ese
+    // Puede ser negativo si el redondeo ha excedido la rejilla: en ese
     // caso se quita de las celdas mayores (nunca se crea ni se destruye masa).
     let resto = UNITS - sum;
     const orden = localKeys.slice().sort((a, b) => units[b] - units[a]);
@@ -357,10 +357,19 @@
       EQUIV["2023"],
       state.localNow.shares,
       state.natNow,
-      state.natRef
+      state.natRef,
+      { useAffinity: true }
     );
   }
 
+  /**
+   * Filas del backtest 2019→2023.
+   *
+   * Aquí NO se aplica el mapa de afinidad: ese mapa expresa dónde acabarían
+   * los votos de SALF/FA/FO… en las municipales de 2027, y no tiene analogue
+   * en 2019. El backtest usa la hipótesis neutra (reparto proporcional) para
+   * medir el motor de swing sin mezclar una hipótesis política de 2027.
+   */
   function backtestRows() {
     return buildRows(
       nationalShares(state.natBtNow),
