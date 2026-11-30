@@ -158,16 +158,20 @@
    * Si el partido tiene una hipótesis de afinidad en AFFINITY_ALLOC se usa
    * esa (preterminado del usuario); si no, se cae al reparto proporcional a
    * la base municipal (hipótesis neutra).
+   *
+   * Se redondea a la rejilla de 0,01 % para que lo que se ve en los inputs
+   * sea EXACTAMENTE lo que calcula el motor.
    */
   function defaultPoolRowFor(canon, baseShares, useAffinity) {
+    const keys = Object.keys(baseShares);
     if (!useAffinity) return defaultPoolRow(baseShares);
     const map = AFFINITY_ALLOC[canon];
     if (!map) return defaultPoolRow(baseShares);
     const row = {};
-    Object.keys(baseShares).forEach((q) => {
+    keys.forEach((q) => {
       row[q] = (map[q] || 0) / 100;
     });
-    return row;
+    return roundRow(row, keys);
   }
 
   /**
