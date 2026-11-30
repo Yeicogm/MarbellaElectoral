@@ -155,13 +155,13 @@
   /**
    * Reparto por defecto de un partido que no se presenta en local.
    *
-   * Si el partido tiene una hipótesis de afinidad en DEFAULT_POOL_ALLOC se
-   * usa esa (predeterminado del usuario); si no, se cae al reparto
-   * proporcional a la base municipal (hipótesis neutra).
+   * Si el partido tiene una hipótesis de afinidad en AFFINITY_ALLOC se usa
+   * esa (preterminado del usuario); si no, se cae al reparto proporcional a
+   * la base municipal (hipótesis neutra).
    */
   function defaultPoolRowFor(canon, baseShares, useAffinity) {
     if (!useAffinity) return defaultPoolRow(baseShares);
-    const map = DEFAULT_POOL_ALLOC[canon];
+    const map = AFFINITY_ALLOC[canon];
     if (!map) return defaultPoolRow(baseShares);
     const row = {};
     Object.keys(baseShares).forEach((q) => {

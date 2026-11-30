@@ -123,10 +123,12 @@
             <h3>2 · Reparto del voto de los partidos que no existen en local</h3>
             <p class="proj-note">
               Cada fila es una masa de votos que hay que colocar. Edita una celda y el resto de la
-              fila se reajusta automáticamente para que la fila siempre sume 100 %. Por defecto el
-              reparto es proporcional a la base municipal (equivale a “persistencia”).
+              fila se reajusta automáticamente para que la fila siempre sume 100 %. El preterminado es
+              el reparto de afinidad (p. ej. SALF → VOX, FA y PACMA → PODEMOS); el botón
+              “Proporcional (persistencia)” devuelve la hipótesis neutra.
             </p>
             <div class="proj-toolbar">
+              <button type="button" data-preset="afinidad">Reparto por defecto (afinidad)</button>
               <button type="button" data-preset="persistencia">Proporcional (persistencia)</button>
               <button type="button" data-preset="salf">Ejemplo SALF 50/30/10/10</button>
               <button type="button" data-preset="pool-pp">Todo el colchón a PP</button>
