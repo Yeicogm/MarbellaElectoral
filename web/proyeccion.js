@@ -153,6 +153,24 @@
   }
 
   /**
+   * Reparto por defecto de un partido que no se presenta en local.
+   *
+   * Si el partido tiene una hipótesis de afinidad en DEFAULT_POOL_ALLOC se
+   * usa esa (predeterminado del usuario); si no, se cae al reparto
+   * proporcional a la base municipal (hipótesis neutra).
+   */
+  function defaultPoolRowFor(canon, baseShares, useAffinity) {
+    if (!useAffinity) return defaultPoolRow(baseShares);
+    const map = DEFAULT_POOL_ALLOC[canon];
+    if (!map) return defaultPoolRow(baseShares);
+    const row = {};
+    Object.keys(baseShares).forEach((q) => {
+      row[q] = (map[q] || 0) / 100;
+    });
+    return row;
+  }
+
+  /**
    * Redondea una fila de reparto a centésimas de porcentaje (rejilla de
    * 0,01 %) y reparte el resto entre las celdas mayores, de modo que la fila
    * sume EXACTAMENTE 100 %.
@@ -200,7 +218,8 @@
    * equivalente local (su masa es el swing nacional), o bien un partido sin
    * equivalente local (su masa es su cuota nacional completa).
    */
-  function buildRows(natNow, natRef, equivNow, equivRef, baseShares, natNowDoc, natRefDoc) {
+  function buildRows(natNow, natRef, equivNow, equivRef, baseShares, natNowDoc, natRefDoc, opts) {
+    const useAffinity = !!(opts && opts.useAffinity);
     const localKeys = Object.keys(baseShares);
     // Nombre mostrable de un partido nacional, resuelto en la convocatoria
     // concreta: dos convocatorias pueden compartir canon con siglas
@@ -253,7 +272,7 @@
         nNow: natNow[p],
         nRef: natRef[p] || 0,
         k: 0,
-        defaultAlloc: defaultPoolRow(baseShares),
+        defaultAlloc: defaultPoolRowFor(p, baseShares, useAffinity),
       });
     });
 
