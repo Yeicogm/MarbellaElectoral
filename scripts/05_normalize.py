@@ -37,6 +37,15 @@ PALETTE = {
     "MAREA":         "#0e7490",
     "EQUO":          "#65a30d",
     "VERDES":        "#65a30d",
+    "UCIN":          "#0ea5e9",   # Unión de Ciudadanos Independientes (local, 2019)
+    "ADELANTE ANDALUCÍA": "#7c3aed",  # morado (coalición andaluza)
+    "SUMAR":         "#7c3aed",   # morado (coalición con Podemos)
+    "SALF":          "#eab308",   # amarillo (solo nacional)
+    "FA":            "#ef4444",   # rojo claro (solo nacional)
+    "PACMA":         "#14b8a6",   # verde azulado (solo nacional)
+    "FO":            "#a3a3a3",   # gris claro (solo nacional)
+    "PCTE":          "#94a3b8",   # gris azulado (solo nacional)
+    "29":            "#d946ef",   # fucsia (solo nacional)
     "OTROS":         "#6b7280",   # gris
 }
 
@@ -60,7 +69,11 @@ def canonicalize(siglas: str, denominacion: str) -> str:
     if s == "VOX" or s.startswith("VOX"):
         return "VOX"
 
-    # Ciudadanos
+    # Ciudadanos.
+    # Ojo: "UNION DE CIUDADANOS INDEPENDIENTES" (UCIN) contiene "CIUDADANOS"
+    # pero es un partido local distinto de Cs, así que se comprueba antes.
+    if "INDEPENDIENTES" in d or s == "UCIN":
+        return "UCIN"
     if "CIUDADANOS" in d or s in ("CS", "C'S", "CIUDADANOS"):
         return "Cs"
 

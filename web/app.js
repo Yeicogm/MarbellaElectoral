@@ -18,6 +18,9 @@
     return "";
   })();
   const DATA_PATH = `${SCRIPT_BASE}data`;
+  // Mismo base path para los scripts hermanos (proyeccion.js), que se cargan
+  // después de este.
+  window.__marbellaDataPath = DATA_PATH;
   const MARBELLA_CENTER = [36.516, -4.883];
   const MARBELLA_ZOOM = 12;
 
@@ -1045,6 +1048,14 @@
     document.getElementById("opportunityToggle").addEventListener("click", () => {
       setOpportunity(!state.opportunity);
     });
+    // Vista de extrapolación: hoja superpuesta a pantalla completa (no es un
+    // modo del mapa, es una vista municipal). La lógica vive en proyeccion.js.
+    const extBtn = document.getElementById("extrapolationToggle");
+    if (extBtn) {
+      extBtn.addEventListener("click", () => {
+        if (window.Proyeccion) window.Proyeccion.toggle();
+      });
+    }
     document.getElementById("partySelect").addEventListener("change", (e) => {
       state.opportunityParty = e.target.value || null;
       if (state.geojson) {

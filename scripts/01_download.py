@@ -7,7 +7,6 @@ Auth: Basic apiInfoelectoral:apiInfoelectoralPro (credenciales públicas del por
 
 import base64
 import os
-import sys
 from pathlib import Path
 
 import requests
@@ -66,22 +65,40 @@ def download_file(url: str, dest: Path) -> None:
     print(f"  ✓ {dest.name} ({dest.stat().st_size / 1024 / 1024:.2f} MB)")
 
 
+def expected_zip(year_code: str) -> Path:
+    """Nombre del ZIP "Mesa" de una convocatoria (p.ej. 04201505_MESA.zip).
+
+    El Ministerio lo nombra con un prefijo fijo + el codigo de convocatoria.
+    Permite comprobar si el fichero ya esta en cache sin llamar a la API
+    (que puede estar bloqueada) y saltarse el listado.
+    """
+    return RAW_DIR / f"04{year_code}_MESA.zip"
+
+
 def main():
     RAW_DIR.mkdir(parents=True, exist_ok=True)
 
     for year, code in YEARS.items():
         print(f"\n📅 Convocatoria: {year} ({code})")
+        dest = expected_zip(code)
+        if dest.exists() and dest.stat().st_size > 1000:
+            print(f"  ⏭️  Ya existe: {dest.name}")
+            continue
+
         try:
             files = list_files(code)
         except Exception as e:
             print(f"  ✗ Error listando archivos: {e}")
-            sys.exit(1)
+            if dest.exists() and dest.stat().st_size > 1000:
+                print(f"  ⏭️  Se usa el fichero ya descargado: {dest.name}")
+                continue
+            print(f"  ⚠️  No hay datos en cache para {year}; se continúa.")
+            continue
 
         for f in files:
             if f["descripcion"].endswith("(Mesa)"):
                 # Solo descargamos el ZIP "Mesa" (datos por mesa)
-                dest = RAW_DIR / f["nombreDoc"]
-                download_file(f["url"], dest)
+                download_file(f["url"], RAW_DIR / f["nombreDoc"])
             else:
                 print(f"  · Omitido: {f['descripcion']} (usamos solo 'Mesa')")
 

@@ -43,6 +43,15 @@
             >
               <span class="compare-icon">🎯</span> Oportunidad
             </button>
+            <button
+              class="compare-toggle extrapolation-toggle"
+              id="extrapolationToggle"
+              type="button"
+              aria-pressed="false"
+              title="Extrapolar el resultado del 29-N-2026 (Congreso) a las próximas elecciones municipales"
+            >
+              <span class="compare-icon">🔮</span> Extrapolación
+            </button>
             <label class="party-select-wrap" id="partySelectWrap" style="display: none">
               <span class="party-select-label">Partido</span>
               <select id="partySelect" class="party-select"></select>
@@ -66,6 +75,132 @@
       <div class="panel-backdrop" id="panelBackdrop"></div>
     </main>
 
+    <!-- Vista de extrapolación 29N-2026 → Locales 2027 (municipal, no por sección) -->
+    <div class="projection-overlay" id="projectionView" aria-hidden="true">
+      <div class="projection-backdrop" id="projectionBackdrop"></div>
+      <section
+        class="projection-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Extrapolación de las elecciones del 29-N-2026 a las locales"
+      >
+        <header class="projection-header">
+          <div>
+            <h2>🔮 Extrapolación 29N-2026 → Locales 2027</h2>
+            <p class="projection-subtitle">
+              Proyección <strong>municipal</strong> (municipio entero, no por sección).
+              Parte del resultado del Congreso del 29-N-2026 en Marbella, lo aplica sobre la base
+              municipal de 2023 y deja repartir el voto de los partidos que no se presentan en local.
+            </p>
+          </div>
+          <button class="projection-close" id="projectionClose" type="button" aria-label="Cerrar">
+            ×
+          </button>
+        </header>
+
+        <div class="projection-loading" id="projectionLoading">Cargando datos nacionales…</div>
+
+        <div class="projection-body">
+          <!-- 1. Resultado nacional 29N -->
+          <section class="projection-card">
+            <h3>1 · Resultado nacional en Marbella (29-N-2026, Congreso)</h3>
+            <table class="proj-table">
+              <thead>
+                <tr>
+                  <th scope="col">Partido</th>
+                  <th scope="col" class="num">Votos</th>
+                  <th scope="col" class="num">% válidos</th>
+                  <th scope="col" class="num">Δ vs 23J</th>
+                </tr>
+              </thead>
+              <tbody id="nationalBody"></tbody>
+            </table>
+            <div class="proj-totals" id="nationalTotals"></div>
+          </section>
+
+          <!-- 2. Matriz de reparto -->
+          <section class="projection-card wide">
+            <h3>2 · Reparto del voto de los partidos que no existen en local</h3>
+            <p class="proj-note">
+              Cada fila es una masa de votos que hay que colocar. Edita una celda y el resto de la
+              fila se reajusta automáticamente para que la fila siempre sume 100 %. Por defecto el
+              reparto es proporcional a la base municipal (equivale a “persistencia”).
+            </p>
+            <div class="proj-toolbar">
+              <button type="button" data-preset="persistencia">Proporcional (persistencia)</button>
+              <button type="button" data-preset="salf">Ejemplo SALF 50/30/10/10</button>
+              <button type="button" data-preset="pool-pp">Todo el colchón a PP</button>
+              <label class="lambda-wrap">
+                <span>Swing nacional λ</span>
+                <input type="range" id="lambdaRange" min="0" max="1" step="0.05" value="0.25" />
+                <output id="lambdaOut">0,25</output>
+              </label>
+              <span class="lambda-warn" id="lambdaWarn">
+                ⚠️ Con λ &gt; 0,5 el swing nacional domina y el backtest empeora.
+              </span>
+            </div>
+            <div class="matrix-scroll">
+              <table class="proj-table matrix">
+                <thead id="matrixHead"></thead>
+                <tbody id="matrixBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 3. Proyección 2027 -->
+          <section class="projection-card">
+            <h3>3 · Proyección local 2027</h3>
+            <table class="proj-table">
+              <thead>
+                <tr>
+                  <th scope="col">Partido</th>
+                  <th scope="col" class="num">2023</th>
+                  <th scope="col" class="num">Proy. 2027</th>
+                  <th scope="col" class="num">Δ</th>
+                  <th scope="col" class="num">Escaños</th>
+                  <th scope="col">Barra</th>
+                </tr>
+              </thead>
+              <tbody id="projectionBody"></tbody>
+            </table>
+            <p class="proj-summary" id="projectionSummary"></p>
+          </section>
+
+          <!-- 4. Validación -->
+          <section class="projection-card">
+            <h3>4 · Validación: ¿hubiera funcionado? (backtest 2019 → 2023)</h3>
+            <p class="proj-note">
+              Se aplica el <em>mismo motor</em> con base municipal 2019 y swing 28A→23J, y se
+              compara con el resultado local real de 2023. El error que ves es real, medido.
+            </p>
+            <div class="proj-totals" id="backtestMetrics"></div>
+            <table class="proj-table">
+              <thead>
+                <tr>
+                  <th scope="col">Partido</th>
+                  <th scope="col" class="num">Proyectado</th>
+                  <th scope="col" class="num">Real 2023</th>
+                  <th scope="col" class="num">Δ</th>
+                </tr>
+              </thead>
+              <tbody id="backtestBody"></tbody>
+            </table>
+            <p class="proj-summary" id="backtestSeats"></p>
+            <details class="proj-details">
+              <summary>Churn local (no predecible desde datos nacionales)</summary>
+              <ul id="backtestChurn"></ul>
+            </details>
+            <p class="proj-warning">
+              ⚠️ <strong>Esto no es un pronóstico.</strong> El swing nacional se transfiere mal a
+              las locales: el backtest muestra que el error apenas mejora respecto a no mover nada.
+              El valor de la herramienta está en el <strong>reparto que controlas tú</strong>, no en
+              la proyección automática.
+            </p>
+          </section>
+        </div>
+      </section>
+    </div>
+
     <footer class="app-footer">
       <p>
         Datos:
@@ -85,5 +220,6 @@
       crossorigin=""
     ></script>
     <script src="app.js"></script>
+    <script src="proyeccion.js"></script>
   </body>
 </html>

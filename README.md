@@ -17,6 +17,9 @@ convocatorias (2015, 2019, 2023).
   rampa de intensidad del color del partido (muy fácil → muy difícil), con secciones ganadas en tono neutro y
   secciones sin candidatura en gris.
 - **Click en una sección** → panel con resultados completos (candidaturas, votos, %, participación).
+- **Vista de extrapolación** (hoja superpuesta): proyecta el resultado del **Congreso del 29-N-2026** en Marbella
+  sobre la base municipal de 2023 y deja **repartir a mano el voto de los partidos que no se presentan en local**
+  (SALF, FA, PACMA, 29, FO, PCTE), con reparto de escaños por D'Hondt y validación histórica.
 - Datos oficiales del **Ministerio del Interior** + geometría de **INE**.
 
 ### 🎯 Modo oportunidad en detalle
@@ -82,6 +85,97 @@ ranking por la más fácil de "ganar".
 - El modo es por sesión: al cambiar de año se recalculan las filas y se refresca el selector; al recargar la
   página se desactiva.
 
+## 🔮 Extrapolación 29N-2026 → Locales 2027
+
+Vista **municipal** (municipio entero, **no** por sección censal) que extrapola el resultado del **Congreso
+del 29-N-2026** en Marbella a las próximas elecciones municipales. Se abre con el botón **🔮 Extrapolación**
+de la cabecera y se superpone a pantalla completa (no es un modo más del mapa).
+
+### De dónde salen los datos nacionales
+
+El portal `infoelectoral.interior.gob.es` **no publica los resultados del Congreso por municipio** (su
+desplegable de "Congreso" solo llega a julio de 2023) y además bloquea el acceso automatizado con Cloudflare
+(HTTP 403). Los datos se obtienen de dos medios que reproducen las cifras oficiales del Ministerio y sí
+permiten acceso máquina:
+
+| Fuente         | Convocatorias                    | Formato             |
+| -------------- | -------------------------------- | ------------------- |
+| **EL PAÍS**    | 23-J-2023, 29-N-2026             | JSON-LD (`variableMeasured`) |
+| **Público**    | 2016, 28-A-2019, 10-N-2019, 2023, 2026 | Tabla HTML renderizada en servidor |
+
+Ambos coinciden **voto a voto** en las convocatorias donde están los dos (2023 y 2026), lo que valida el
+parser. Los ficheros crudos se cachean en `data/raw/nacional/<convocatoria>/` y se parsean a
+`web/data/nacional/<convocatoria>.json`.
+
+**29-N-2026 en Marbella (Congreso)**, 100 % escrutado: PP 25.079 (37,04 %) · PSOE 16.236 (23,98 %) ·
+VOX 15.435 (22,79 %) · ADELANTE ANDALUCÍA 6.060 (8,95 %) · SALF 2.174 (3,21 %) · FA 1.334 (1,97 %) ·
+PACMA 354 (0,52 %) · PODEMOS 138 (0,20 %) · 29 113 (0,17 %) · FO 97 (0,14 %) · PCTE 50 (0,07 %).
+Emitidos 68.507 · nulos 791 · blancos 646 · participación 73,74 %.
+
+### El modelo
+
+Todo se trabaja en **cuotas porcentuales de votos válidos**, sobre el municipio entero:
+
+1. **Base local** `b(q)` — cuota de cada partido en las municipales de 2023, agregada desde
+   `web/data/2023.geojson`:
+   PP 41,33 · PSOE-A 26,24 · OSP 9,74 · VOX 8,52 · IMPULSA CIUDAD 4,45 · Cs 3,56 · PODEMOS 3,32 ·
+   POR MI PUEBLO 2,83.
+2. **Ancla de arraigo** `k(q) = b(q) / Nref(q)` — cuánto rinde ese partido aquí frente a su peso nacional en
+   la convocatoria de referencia (23J-2023): PP 1,02 · PSOE-A 0,87 · VOX 0,48 · PODEMOS 0,36.
+3. **Swing nacional amortiguado** `Δ(q) = λ · k(q) · (Nnow(q) − Nref(q))`, con **λ ∈ [0, 1]** controlable por
+   el usuario (defecto **0,25**).
+4. **Colchón** — los partidos que **no** existen en local aportan su cuota nacional:
+   SALF 3,21 + FA 1,97 + PACMA 0,52 + 29 0,17 + FO 0,14 + PCTE 0,07 = **6,08 pp**. Esa masa se **resta** de la
+   base en proporción a `b(q)` y se **vuelve a repartir** según la matriz del usuario. Semántica
+   **conservadora de masa**: nunca se crean votos nuevos. Por defecto el reparto es proporcional a la base
+   local, y con λ = 0 el resultado es **idéntico** a la persistencia (invariante verificada por
+   `scripts/test_proyeccion.py`).
+5. **Renormalización** a 100 %.
+6. **Escaños** — D'Hondt con **27 informantes** y **umbral del 5 %** sobre votos válidos.
+
+### Herramientas de la vista
+
+- **Tabla nacional**: el resultado del 29N con votos, % y Δ frente al 23J (los partidos que comparten
+  equivalente local se comparan **por grupo**: "ADELANTE ANDALUCÍA" y "PODEMOS" son el mismo bloque local).
+- **Matriz de reparto**: una fila por bloque nacional. Las filas de partidos que no se presentan en local
+  permiten decidir **dónde acaba su voto** (p. ej. SALF → 50 % VOX / 30 % PP / 10 % PSOE-A / 10 % OSP); las
+  de partidos con equivalente local reparten su cambio nacional. Al editar una celda, el resto de la fila se
+  reajusta automáticamente y la fila **siempre suma 100 %**. Presets: *proporcional*, *ejemplo SALF
+  50/30/10/10* y *todo el colchón a PP*.
+- **Proyección 2027**: cuota proyectada, Δ en pp frente a 2023, **escaños** y barra comparativa.
+- **Validación (backtest 2019→2023)**: aplica el **mismo motor** con base local 2019 y swing 28A→23J, y
+  muestra el error real medido y el desglose del *churn* local.
+
+### ⚠️ Esto no es un pronóstico
+
+El swing nacional **se transfiere mal** a las locales, y el backtest lo demuestra: el error L1 apenas mejora
+respecto a no mover nada.
+
+| λ    | L1 total | L1 comparables | L1 churn local |
+| ---- | -------- | -------------- | -------------- |
+| 0,00 | 13,59 pp | 8,98 pp        | 4,61 pp        |
+| 0,05 | **13,10 pp** | 8,56 pp    | 4,54 pp        |
+| 0,25 | 14,39 pp | 10,09 pp       | 4,30 pp        |
+| 1,00 | 25,31 pp | 21,66 pp       | 3,65 pp        |
+
+La causa está desglosada en la propia vista: el error se reparte entre los partidos comparables (el swing
+nacional no se parece al local: PP +21,9 pp a nivel nacional frente a +0,84 pp en las locales de 2023) y
+el **churn local**, que por definición es invisible desde los datos nacionales (IU → CON ANDALUCÍA, UCIN se
+separa de Cs, PASUR → POR MI PUEBLO, IMPULSA se parte en dos).
+
+Por eso el valor de la herramienta está en el **reparto que controlas tú**, no en la proyección automática: es
+un **explorador de escenarios**, no un pronóstico.
+
+### Verificación
+
+```bash
+python scripts/test_proyeccion.py
+```
+
+Ejecuta el **mismo motor** que la web (vía Node) y comprueba: la invariante de persistencia, que D'Hondt
+reproduce los repartos reales de 2019 (PP 14 · PSOE-A 10 · OSP 2 · Cs 1) y de 2023 (PP 14 · PSOE-A 8 · OSP 3 ·
+VOX 2), que el ejemplo SALF da PP 13 · PSOE-A 8 · VOX 3 · OSP 3, y que cada fila de la matriz suma 100 %.
+
 ## 🌐 Despliegue en GitHub Pages
 
 La web está preparada para servirse en GitHub Pages **sin tocar rutas ni paths**: el `app.js` auto-detecta el
@@ -109,10 +203,13 @@ Pages en cada push a `main`. El repositorio tiene que tener Pages activado en mo
 
 ```
 data/raw/        ZIPs descargados de infoelectoral.interior.gob.es
+data/raw/nacional/  HTML crudo de los resultados del Congreso (cache)
 data/ine/        Shapefile del seccionado censal (INE)
 data/processed/  CSVs intermedios + GeoJSON finales por año
-scripts/         Pipeline Python (01_download → 05_normalize)
-web/             Frontend estático (Leaflet)
+data/processed/nacional/  Resultados del Congreso parseados (JSON)
+scripts/         Pipeline Python (01_download → 07_parse_nacional)
+web/             Frontend estático (Leaflet + vista de extrapolación)
+web/data/        GeoJSON municipales + JSON del Congreso (comprimidos en la web)
 ```
 
 ## 🚀 Instalación
@@ -142,7 +239,20 @@ python scripts/02_parse_dat.py        # Parsea .dat, filtra Marbella
 python scripts/03_load_ine.py         # Carga shapefile INE
 python scripts/04_join.py             # Une geometría + resultados
 python scripts/05_normalize.py        # Normaliza candidaturas y colores
+python scripts/06_download_nacional.py # Descarga resultados del Congreso (EL PAÍS / Público)
+python scripts/07_parse_nacional.py    # Parsea el Congreso -> web/data/nacional/*.json
 ```
+
+Los pasos 06 y 07 **nunca rompen el pipeline**: si no hay red se conserva lo ya descargado.
+
+### Validar el motor de extrapolación
+
+```bash
+python scripts/test_proyeccion.py
+```
+
+Ejecuta el motor de `web/proyeccion.js` (vía Node) y comprueba los números de referencia. Requiere Node
+instalado; si no lo está, lo indica y salta.
 
 ### Servir la web localmente
 
@@ -162,6 +272,11 @@ python -m http.server 8000
   - Auth Basic (credenciales públicas del portal): `apiInfoelectoral:apiInfoelectoralPro`
 - **Geometría de secciones censales**:
   [INE - Seccionado censal 2023](https://www.ine.es/dyngs/DAB/index.htm?cid=1389).
+- **Resultados del Congreso por municipio** (para la vista de extrapolación):
+  [EL PAÍS](https://elpais.com/espana/elecciones/generales/2026/congreso/01/29/69/) y
+  [Público](https://www.publico.es/resultados-elecciones/generales/2026/congreso/andalucia/malaga/marbella),
+  que reproducen las cifras oficiales del Ministerio. El Ministerio no los publica en
+  `infoelectoral` (su API de "Congreso" solo llega a julio de 2023) y además bloquea el acceso automatizado.
 
 ## 🎨 Paleta de partidos
 
@@ -171,6 +286,7 @@ python -m http.server 8000
 | PSOE / PSOE-A           | Rojo     | `#dc2626` | Mismo color en variantes |
 | VOX                     | Verde    | `#16a34a` |                          |
 | Cs                      | Naranja  | `#f59e0b` |                          |
+| UCIN                    | Celeste  | `#0ea5e9` | Locales de 2019 (no es Cs) |
 | PODEMOS / IU / ADELANTE | Morado   | `#7c3aed` | Coaliciones de izquierda |
 | UPyD                    | Lima     | `#a3e635` | Solo 2015                |
 | POR MI PUEBLO           | Turquesa | `#0891b2` | Local Marbella           |
@@ -178,6 +294,11 @@ python -m http.server 8000
 | IMPULSA CIUDAD          | Rosa     | `#db2777` | Local Marbella           |
 | PA                      | Teal     | `#0d9488` | Partido Andalucista      |
 | OTROS                   | Gris     | `#6b7280` | Resto                    |
+
+Los colores de los partidos que solo compiten en el Congreso (para la vista de extrapolación) también salen
+de la paleta centralizada en `scripts/05_normalize.py`: SALF `#eab308` · FA `#ef4444` · PACMA `#14b8a6` ·
+FO `#a3a3a3` · PCTE `#94a3b8` · 29 `#d946ef`. El frontend los lee del propio dato, nunca de una constante
+propia.
 
 ## 📁 Estructura de cada feature GeoJSON
 
@@ -212,6 +333,7 @@ python -m http.server 8000
 - [x] S5 — Selector de año, leyenda, paleta consistente
 - [x] S6 — Modo comparativa multi-año (panel lateral)
 - [x] S8 — Modo oportunidad: ranking de secciones por partido
+- [x] S9 — Extrapolación 29N-2026 → Locales 2027 (vista municipal con reparto manual del colchón)
 - [ ] S7 — Geocodificación de colegios electorales (Junta Electoral)
 
 ## 🔧 Detalles técnicos

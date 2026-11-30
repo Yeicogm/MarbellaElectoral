@@ -700,3 +700,445 @@ body {
     font-size: 18px;
   }
 }
+
+/* ============================================================
+   Vista de extrapolación 29N-2026 -> Locales 2027 (S9)
+   Hoja superpuesta a pantalla completa: es una vista municipal,
+   no un modo mas del mapa.
+   ============================================================ */
+body.projection-open {
+  overflow: hidden;
+}
+
+.projection-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: none;
+}
+.projection-overlay.open {
+  display: block;
+}
+
+.projection-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.projection-sheet {
+  position: absolute;
+  inset: 3vh 3vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-bg);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.projection-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: #f1f5f9;
+}
+.projection-header h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+}
+.projection-subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  max-width: 95ch;
+}
+.projection-close {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 8px;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text);
+}
+.projection-close:hover {
+  background: var(--border);
+}
+
+.projection-loading {
+  padding: 24px 22px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.projection-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 18px 22px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.projection-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #fff;
+}
+.projection-card.wide {
+  background: #fcfdff;
+}
+.projection-card h3 {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.proj-note {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  max-width: 100ch;
+}
+.proj-warning {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid #f59e0b;
+  background: #fffbeb;
+  border-radius: 0 8px 8px 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.proj-summary {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.proj-summary .muted,
+.proj-note .muted,
+.proj-table .muted,
+.row-mass .muted {
+  color: var(--text-muted);
+}
+
+/* Tablas */
+.proj-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.proj-table th,
+.proj-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+.proj-table thead th {
+  background: #f1f5f9;
+  font-weight: 600;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+.proj-table tbody tr:hover {
+  background: #f8fafc;
+}
+.proj-table tbody tr.churn {
+  background: #fff7ed;
+}
+.proj-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.proj-table .strong {
+  font-weight: 700;
+}
+.proj-table .up {
+  color: #15803d;
+}
+.proj-table .down {
+  color: #b91c1c;
+}
+.proj-table .neg {
+  color: #b91c1c;
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 7px;
+  vertical-align: middle;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+/* Totales / metricas */
+.proj-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.proj-totals > div {
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+}
+.proj-totals span {
+  display: block;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 10px;
+}
+.proj-totals strong {
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barra comparativa 2023 vs 2027 */
+.bar-cell {
+  width: 180px;
+}
+.bar {
+  position: relative;
+  height: 14px;
+  background: #f1f5f9;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar-old,
+.bar-new {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-radius: 4px;
+}
+.bar-old {
+  background: #cbd5e1;
+}
+.bar-new {
+  background: var(--accent);
+  opacity: 0.85;
+}
+
+/* Escaños */
+.seats-cell {
+  text-align: center;
+}
+.seat {
+  display: inline-block;
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+  background: #e2e8f0;
+  color: var(--text);
+}
+.seat.up {
+  background: #dcfce7;
+  color: #15803d;
+}
+.seat.down {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* Toolbar de presets y lambda */
+.proj-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.proj-toolbar button {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 999px;
+  padding: 5px 13px;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--text);
+  transition: background 0.15s, border-color 0.15s;
+}
+.proj-toolbar button:hover {
+  background: #eff6ff;
+  border-color: var(--accent);
+}
+.lambda-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.lambda-wrap input[type="range"] {
+  width: 130px;
+  accent-color: var(--accent);
+}
+.lambda-wrap output {
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+}
+.lambda-warn {
+  font-size: 11.5px;
+  color: #b45309;
+  background: #fffbeb;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+/* Matriz de reparto */
+.matrix-scroll {
+  overflow-x: auto;
+}
+.proj-table.matrix {
+  min-width: 720px;
+}
+.proj-table.matrix thead th {
+  white-space: nowrap;
+}
+.proj-table.matrix tbody th {
+  font-weight: 600;
+  min-width: 190px;
+}
+.row-title {
+  display: block;
+  font-size: 12.5px;
+}
+.tag {
+  display: inline-block;
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-top: 2px;
+}
+.tag-pool {
+  background: #fef3c7;
+  color: #92400e;
+}
+.tag-swing {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.tag-churn {
+  background: #ffedd5;
+  color: #9a3412;
+}
+.row-mass {
+  display: block;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.proj-table.matrix tbody td {
+  padding: 4px 3px;
+  text-align: center;
+}
+.proj-table.matrix input[type="number"] {
+  width: 62px;
+  padding: 4px 5px;
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--text);
+}
+.proj-table.matrix input[type="number"]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.sum-cell {
+  text-align: center;
+}
+.row-sum {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.row-sum.ok {
+  color: #15803d;
+}
+.row-sum.bad {
+  color: #b91c1c;
+  font-weight: 700;
+}
+.row-reset {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 5px;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1;
+}
+.row-reset:hover {
+  background: #eff6ff;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.proj-details {
+  margin-top: 12px;
+  font-size: 12.5px;
+}
+.proj-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.proj-details ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--text-muted);
+}
+.proj-details li {
+  margin-bottom: 3px;
+}
+
+.extrapolation-toggle .compare-icon {
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .projection-sheet {
+    inset: 1vh 1vw;
+  }
+  .projection-body {
+    padding: 14px 12px 32px;
+  }
+  .bar-cell {
+    width: 110px;
+  }
+}
