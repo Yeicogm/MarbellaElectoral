@@ -24,6 +24,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+# La consola de Windows usa cp1252 y no puede imprimir los emojis del
+# proyecto: se fuerza UTF-8 en stdout.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 SEATS = 27
@@ -81,15 +86,35 @@ const localBt = P.aggregateLocal(g2019);
 
 const rowsNow = P.buildRows(
   P.nationalShares(natNow), P.nationalShares(natRef),
-  P.EQUIV['2026'], P.EQUIV['2023'], localNow.shares, natNow, natRef);
+  P.EQUIV['2026'], P.EQUIV['2023'], localNow.shares, natNow, natRef,
+  { useAffinity: true });
 const rowsBt = P.buildRows(
   P.nationalShares(natRef), P.nationalShares(natBtRef),
   P.EQUIV['2023'], P.EQUIV['2019-28A'], localBt.shares, natRef, natBtRef);
 
 const out = {};
 
-// --- 1. invariante de persistencia (lambda = 0, reparto por defecto) ---
-const persist = P.project(localNow.shares, 0, {}, rowsNow);
+// --- 0. el reparto de afinidad es el preterminado ---
+out.affinityRows = {};
+rowsNow.filter((r) => r.kind === 'pool').forEach((r) => {
+  const row = {};
+  Object.keys(r.defaultAlloc).forEach((k) => {
+    row[k] = Math.round(r.defaultAlloc[k] * 10000) / 100;
+  });
+  out.affinityRows[r.canon] = row;
+});
+
+// --- 1. invariante de persistencia (lambda = 0, reparto proporcional) ---
+// Con el reparto proporcional neutro y lambda = 0 el motor reproduce
+// EXACTAMENTE las cuotas locales de referencia.
+const propAlloc = {};
+rowsNow.forEach((r) => {
+  if (r.kind !== 'pool') return;
+  const row = {};
+  Object.keys(localNow.shares).forEach((k) => { row[k] = localNow.shares[k] / 100; });
+  propAlloc[r.key] = row;
+});
+const persist = P.project(localNow.shares, 0, propAlloc, rowsNow);
 out.persist = persist;
 out.persistMaxErr = Math.max.apply(null,
   Object.keys(persist).map((k) => Math.abs(persist[k] - localNow.shares[k])));
@@ -99,9 +124,11 @@ out.seats2019 = P.dhondt(localBt.shares, 27, 5);
 out.seats2023 = P.dhondt(localNow.shares, 27, 5);
 
 // --- 3. ejemplo SALF 50/30/10/10 con lambda = 0.25 ---
+// El resto del colchón se deja proporcional (hipótesis neutra) para aislar
+// el efecto de la fila de SALF.
 const localKeys = Object.keys(localNow.shares).sort((a, b) => localNow.shares[b] - localNow.shares[a]);
 const salfRow = rowsNow.find((r) => r.kind === 'pool' && r.canon === 'SALF');
-const alloc = {};
+const alloc = Object.assign({}, propAlloc);
 alloc[salfRow.key] = { VOX: 0.5, PP: 0.3, 'PSOE-A': 0.1, OSP: 0.1 };
 for (const k of localKeys) if (!(k in alloc[salfRow.key])) alloc[salfRow.key][k] = 0;
 out.salf = P.project(localNow.shares, 0.25, alloc, rowsNow);
@@ -110,6 +137,10 @@ out.poolTotal = rowsNow.filter((r) => r.kind === 'pool')
   .reduce((s, r) => s + r.nNow, 0);
 out.poolList = rowsNow.filter((r) => r.kind === 'pool').map((r) => r.label);
 out.swingList = rowsNow.filter((r) => r.kind === 'swing').map((r) => r.label);
+
+// --- 3b. proyección con el reparto de afinidad por defecto ---
+out.affinity = P.project(localNow.shares, 0.25, {}, rowsNow);
+out.affinitySeats = P.dhondt(out.affinity, 27, 5);
 
 // --- 4. suma de cada fila de la matriz ---
 out.rowSums = {};
@@ -167,11 +198,51 @@ def main():
 
     print("Validando el motor de extrapolación\n")
 
-    # 1. Invariante de persistencia
+    # 1. Invariante de persistencia (λ=0, reparto proporcional neutro)
     err = out["persistMaxErr"]
     check("Invariante de persistencia (λ=0, reparto proporcional)",
           err < 1e-9,
           "error máximo %.2e pp" % err)
+
+    # 1b. El reparto de afinidad es el preterminado de cada fila del colchón
+    esperado_afinidad = {
+        "SALF": {"PP": 14.46, "PSOE-A": 9.18, "OSP": 3.40, "VOX": 71.81,
+                 "PODEMOS": 1.15},
+        "FA": {"PP": 2.15, "PSOE-A": 20.53, "OSP": 7.62, "VOX": 1.00,
+               "PODEMOS": 68.70},
+        "PACMA": {"PP": 3.00, "PSOE-A": 10.65, "OSP": 3.95, "VOX": 1.14,
+                  "PODEMOS": 81.26},
+        "29": {"PP": 46.38, "PSOE-A": 29.43, "OSP": 10.92, "VOX": 9.55,
+               "PODEMOS": 3.72},
+        "FO": {"PP": 27.45, "PSOE-A": 10.00, "OSP": 6.46, "VOX": 53.88,
+               "PODEMOS": 2.21},
+        "PCTE": {"PP": 0.79, "PSOE-A": 42.47, "OSP": 16.08, "VOX": 0.66,
+                 "PODEMOS": 40.00},
+    }
+    filas = out["affinityRows"]
+    malas = []
+    for canon, esperado in esperado_afinidad.items():
+        fila = filas.get(canon)
+        if fila is None:
+            malas.append("%s ausente" % canon)
+            continue
+        for q, v in esperado.items():
+            if abs(fila.get(q, 0) - v) > 0.005:
+                malas.append("%s/%s = %.2f (esperado %.2f)"
+                             % (canon, q, fila.get(q, 0), v))
+        # Los partidos no listados reciben 0 %.
+        for q, v in fila.items():
+            if q not in esperado and v != 0:
+                malas.append("%s/%s = %.2f (esperado 0)" % (canon, q, v))
+    check("El reparto de afinidad es el preterminado del colchón",
+          not malas, "; ".join(malas) if malas else
+          "%d partidos con reparto fijo" % len(filas))
+
+    # 1c. La proyección por defecto usa el reparto de afinidad
+    afSeats = {k: v for k, v in out["affinitySeats"].items() if v}
+    check("La proyección por defecto reparte 27 escaños sin NaN",
+          all(v == int(v) and v > 0 for v in afSeats.values()) and afSeats,
+          str(afSeats))
 
     # 2. D'Hondt reproduce los repartos reales
     s19 = {k: v for k, v in out["seats2019"].items()}

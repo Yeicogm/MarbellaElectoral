@@ -127,11 +127,33 @@ Todo se trabaja en **cuotas porcentuales de votos válidos**, sobre el municipio
 4. **Colchón** — los partidos que **no** existen en local aportan su cuota nacional:
    SALF 3,21 + FA 1,97 + PACMA 0,52 + 29 0,17 + FO 0,14 + PCTE 0,07 = **6,08 pp**. Esa masa se **resta** de la
    base en proporción a `b(q)` y se **vuelve a repartir** según la matriz del usuario. Semántica
-   **conservadora de masa**: nunca se crean votos nuevos. Por defecto el reparto es proporcional a la base
-   local, y con λ = 0 el resultado es **idéntico** a la persistencia (invariante verificada por
+   **conservadora de masa**: nunca se crean votos nuevos. Con el reparto proporcional a la base local
+   (preset *persistencia*) y λ = 0 el resultado es **idéntico** a la persistencia (invariante verificada por
    `scripts/test_proyeccion.py`).
 5. **Renormalización** a 100 %.
 6. **Escaños** — D'Hondt con **27 informantes** y **umbral del 5 %** sobre votos válidos.
+
+### El reparto por defecto (afinidad)
+
+El preterminado de la matriz **no** es proporcional: es una hipótesis de afinidad política que decide **hacia
+dónde iría el voto de cada partido nacional si no tuviera candidato local** en las municipales de 2027.
+
+| Bloque nacional | PP | PSOE-A | OSP | VOX | IMPULSA | Cs | PODEMOS | PMP |
+| --------------- | -- | ------ | --- | --- | ------- | -- | ------- | --- |
+| **SALF** | 14,46 | 9,18 | 3,40 | **71,81** | 0 | 0 | 1,15 | 0 |
+| **FA** | 2,15 | 20,53 | 7,62 | 1,00 | 0 | 0 | **68,70** | 0 |
+| **PACMA** | 3,00 | 10,65 | 3,95 | 1,14 | 0 | 0 | **81,26** | 0 |
+| **29** | **46,38** | 29,43 | 10,92 | 9,55 | 0 | 0 | 3,72 | 0 |
+| **FO** | 27,45 | 10,00 | 6,46 | **53,88** | 0 | 0 | 2,21 | 0 |
+| **PCTE** | 0,79 | **42,47** | 16,08 | 0,66 | 0 | 0 | 40,00 | 0 |
+
+Lógica: SALF y FO se inclinan hacia VOX; FA y PACMA hacia PODEMOS; PCTE hacia el bloque de la izquierda
+(PSOE-A / PODEMOS); 29 hacia PP. Los partidos que no aparecen en la tabla (IMPULSA, Cs, PMP) no reciben nada
+de este voto.
+
+Con este reparto y λ = 0,25 la proyección da **PP 12 · PSOE-A 8 · VOX 3 · OSP 3 · PODEMOS 1**. El botón
+*Reparto por defecto (afinidad)* restaura esta tabla y *Proporcional (persistencia)* devuelve la hipótesis
+neutra.
 
 ### Herramientas de la vista
 
@@ -140,11 +162,12 @@ Todo se trabaja en **cuotas porcentuales de votos válidos**, sobre el municipio
 - **Matriz de reparto**: una fila por bloque nacional. Las filas de partidos que no se presentan en local
   permiten decidir **dónde acaba su voto** (p. ej. SALF → 50 % VOX / 30 % PP / 10 % PSOE-A / 10 % OSP); las
   de partidos con equivalente local reparten su cambio nacional. Al editar una celda, el resto de la fila se
-  reajusta automáticamente y la fila **siempre suma 100 %**. Presets: *proporcional*, *ejemplo SALF
-  50/30/10/10* y *todo el colchón a PP*.
+  reajusta automáticamente y la fila **siempre suma 100 %**. Presets: *reparto por defecto (afinidad)*,
+  *proporcional (persistencia)*, *ejemplo SALF 50/30/10/10* y *todo el colchón a PP*.
 - **Proyección 2027**: cuota proyectada, Δ en pp frente a 2023, **escaños** y barra comparativa.
 - **Validación (backtest 2019→2023)**: aplica el **mismo motor** con base local 2019 y swing 28A→23J, y
-  muestra el error real medido y el desglose del *churn* local.
+  muestra el error real medido y el desglose del *churn* local. Aquí se usa la hipótesis **neutra**
+  (proporcional): el mapa de afinidad es una decisión sobre 2027 y no tiene analogue en 2019.
 
 ### ⚠️ Esto no es un pronóstico
 
@@ -172,7 +195,8 @@ un **explorador de escenarios**, no un pronóstico.
 python scripts/test_proyeccion.py
 ```
 
-Ejecuta el **mismo motor** que la web (vía Node) y comprueba: la invariante de persistencia, que D'Hondt
+Ejecuta el **mismo motor** que la web (vía Node) y comprueba: la invariante de persistencia (λ = 0 con
+reparto proporcional), que el **reparto de afinidad es el preterminado** de cada fila del colchón, que D'Hondt
 reproduce los repartos reales de 2019 (PP 14 · PSOE-A 10 · OSP 2 · Cs 1) y de 2023 (PP 14 · PSOE-A 8 · OSP 3 ·
 VOX 2), que el ejemplo SALF da PP 13 · PSOE-A 8 · VOX 3 · OSP 3, y que cada fila de la matriz suma 100 %.
 

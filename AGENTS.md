@@ -82,6 +82,10 @@ web/proyeccion.js           Motor y vista de extrapolación (frontend, sin bundl
 - **Motor de extrapolación**: el modelo es el de `plan.md` (base local + colchón repartido por el usuario +
   swing nacional amortiguado por arraigo, renormalizado a 100 %). Sus números de referencia están fijados en
   `scripts/test_proyeccion.py`; si cambias el modelo, actualiza ese script y el README en el mismo cambio.
+- **Reparto por defecto del colchón**: es la tabla `AFFINITY_ALLOC` (`web/proyeccion.js`), una hipótesis
+  política que decide dónde acaba el voto de los partidos que no se presentan en local. **El backtest NO la
+  usa** (allí se aplica la hipótesis neutra proporcional, porque el mapa es una decisión sobre 2027). Si
+  cambias esa tabla, actualiza a la vez la tabla del README y las comprobaciones de `test_proyeccion.py`.
 
 ## 🧭 Convenciones de código
 

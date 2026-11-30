@@ -205,14 +205,15 @@
       i += 1;
     }
     i = 0;
-    while (resto < 0 && orden.length) {
+    let guard = 0;
+    while (resto < 0 && orden.length && guard < orden.length * 2) {
       const k = orden[i % orden.length];
       if (units[k] > 0) {
         units[k] -= 1;
         resto += 1;
       }
       i += 1;
-      if (i > orden.length * 2) break;
+      guard += 1;
     }
     const out = {};
     localKeys.forEach((q) => {
@@ -824,6 +825,7 @@
     // Expuestos para pruebas automatizadas (scripts/test_proyeccion.js).
     __test: {
       EQUIV: EQUIV,
+      AFFINITY_ALLOC: AFFINITY_ALLOC,
       buildRows: buildRows,
       project: project,
       dhondt: dhondt,
