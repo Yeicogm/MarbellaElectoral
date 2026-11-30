@@ -39,6 +39,25 @@
     "2019-10N": { PP: "PP", PSOE: "PSOE-A", VOX: "VOX", PODEMOS: "PODEMOS", Cs: "Cs" },
   };
 
+  /* Reparto por defecto de los partidos que NO se presentan en local.
+   *
+   * Hipótesis de afinidad política: hacia dónde iría el voto de cada
+   * partido nacional si no tuviera candidato en las municipales de 2027.
+   * Cada fila suma 100 % y está en la rejilla de 0,01 %, de modo que lo que
+   * se ve es exactamente lo que se calcula.
+   *
+   * Los partidos que no aparecen aquí usan el reparto proporcional a la base
+   * municipal (hipótesis neutra, equivalente a "persistencia").
+   */
+  const DEFAULT_POOL_ALLOC = {
+    SALF:  { PP: 14.46, "PSOE-A": 9.18, OSP: 3.40, VOX: 71.81, PODEMOS: 1.15 },
+    FA:    { PP: 2.15, "PSOE-A": 20.53, OSP: 7.62, VOX: 1.00, PODEMOS: 68.70 },
+    PACMA: { PP: 3.00, "PSOE-A": 10.65, OSP: 3.95, VOX: 1.14, PODEMOS: 81.26 },
+    "29":  { PP: 46.38, "PSOE-A": 29.43, OSP: 10.92, VOX: 9.55, PODEMOS: 3.72 },
+    FO:    { PP: 27.45, "PSOE-A": 10.00, OSP: 6.46, VOX: 53.88, PODEMOS: 2.21 },
+    PCTE:  { PP: 0.79, "PSOE-A": 42.47, OSP: 16.08, VOX: 0.66, PODEMOS: 40.00 },
+  };
+
   // Etiquetas cortas para la matriz (solo presentación).
   const SHORT = {
     "IMPULSA CIUDAD": "IMPULSA",
