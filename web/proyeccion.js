@@ -49,7 +49,7 @@
    * Los partidos que no aparecen aquí usan el reparto proporcional a la base
    * municipal (hipótesis neutra, equivalente a "persistencia").
    */
-  const DEFAULT_POOL_ALLOC = {
+  const AFFINITY_ALLOC = {
     SALF:  { PP: 14.46, "PSOE-A": 9.18, OSP: 3.40, VOX: 71.81, PODEMOS: 1.15 },
     FA:    { PP: 2.15, "PSOE-A": 20.53, OSP: 7.62, VOX: 1.00, PODEMOS: 68.70 },
     PACMA: { PP: 3.00, "PSOE-A": 10.65, OSP: 3.95, VOX: 1.14, PODEMOS: 81.26 },
@@ -696,7 +696,21 @@
   function applyPreset(name) {
     state.alloc = {};
     const localKeys = state.localKeys || Object.keys(state.localNow.shares);
-    if (name === "pool-pp") {
+    if (name === "afinidad") {
+      // Preterminado del modelo: cada fila usa su reparto de afinidad
+      // (AFFINITY_ALLOC) o, si no tiene, el proporcional a la base.
+    } else if (name === "persistencia") {
+      // Hipótesis neutra: el colchón se reparte como la base municipal.
+      // Con esto y λ = 0 el modelo reproduce EXACTAMENTE la base 2023.
+      state.rows.forEach((r) => {
+        if (r.kind !== "pool") return;
+        const row = {};
+        localKeys.forEach((q) => {
+          row[q] = (state.localNow.shares[q] || 0) / 100;
+        });
+        state.alloc[r.key] = row;
+      });
+    } else if (name === "pool-pp") {
       state.rows.forEach((r) => {
         if (r.kind !== "pool") return;
         const row = {};
@@ -713,7 +727,6 @@
         state.alloc[key.key] = roundRow(row, localKeys);
       }
     }
-    // "persistencia" / "reset": reparto por defecto (proporcional a la base)
     renderMatrix();
     renderResults();
   }
